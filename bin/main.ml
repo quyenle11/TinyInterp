@@ -6,9 +6,26 @@ type expr =
     |Let of string * expr * expr
     |Fun of string * expr
     |App of expr * expr
+    |New of expr
+    |Deref of expr
+    |Assign of expr *expr
+
+
 type value = 
     |Int of int
     |Closure of string * expr * (string * value) list
+    |Ref of int
+
+let heap : (int, value) Hashtbl.t = Hashtbl.create 16
+
+let next  = ref 0
+
+let alloc v =
+    let h = !next in
+    Hashtbl.replace heap h v;
+    next := !next +1;
+    h
+
 let rec eval env e = 
 match e with
     |Num n -> Int n
@@ -29,13 +46,25 @@ match e with
         |Closure(x,body,cenv)->
             let v  = eval env arg in eval((x,v)::cenv)body 
         | _ -> assert false)
-
-
+    |New e1 -> Ref(alloc(eval env e1))
+    |Deref e1 ->
+        (match eval env e1 with
+        |Ref h -> Hashtbl.find heap h
+        | _ -> assert false)
+    |Assign (r, e1) ->
+        (match eval env r with
+        |Ref h ->
+            let v = eval env e1 in Hashtbl.replace heap h v;
+            v
+        | _ -> assert false)
 
 
 let show v =
   match v with
   | Int n -> print_endline (string_of_int n)
   | Closure _ -> print_endline "closure"
-
-let () = show (eval [] (App (Fun ("x", Add (Var "x", Num 1)), Num 5)))
+  | Ref h -> print_endline ("ref " ^ string_of_int h)
+let () = show (eval [] (Let ("r", New (Num 1),
+  Let ("s", Var "r",
+    Let ("_", Assign (Var "s", Num 9),
+      Deref (Var "r"))))))
