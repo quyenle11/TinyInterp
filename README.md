@@ -12,9 +12,6 @@ string -> tokens -> expression tree -> value
 - `eval`: takes the expression tree and computes its value, using the environment for variables and the heap for references
 - `show`: takes the final value and prints it
 
-## Syntax
-
-Every form is written in parentheses, with spaces around each one.
 
 ## Syntax
 
