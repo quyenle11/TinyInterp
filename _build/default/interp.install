@@ -1,0 +1,11 @@
+lib: [
+  "_build/install/default/lib/interp/META"
+  "_build/install/default/lib/interp/dune-package"
+  "_build/install/default/lib/interp/opam"
+]
+bin: [
+  "_build/install/default/bin/interp"
+]
+doc: [
+  "_build/install/default/doc/interp/README.md"
+]

@@ -33,6 +33,21 @@ Every form is written in parentheses, with spaces around each one.
 | `( set r e )`     | `( let r ( new 1 ) ( set r 9 ) )` | Writes a new value into a reference (gives `9`) |
 | `( gc )`          | `( gc )`                          |  Deletes every heap entry that can no longer be reached and returns how many entries are left|
 
+## Project layout
+
+Each file in `bin/` does one thing, and uses only the files above it.
+
+| File | What it holds |
+|------|---------------|
+| `ast.ml` | The `expr` and `value` types |
+| `heap.ml` | The heap table, `alloc`, and `heap_size` |
+| `collector.ml` | Mark and sweep, plus the stack of saved environments |
+| `eval.ml` | `eval`, which computes the value of an expression |
+| `lexer.ml` | The `token` type and `tokenize` |
+| `parser.ml` | `parse`, which builds an expression tree from tokens |
+| `runner.ml` | `show` and `run`, which chain all the stages |
+| `main.ml` | The test programs |
+
 ## Limitations
 
 - Parentheses must have spaces around them. `( + 1 2 )` works, but `(+ 1 2)` does not.
