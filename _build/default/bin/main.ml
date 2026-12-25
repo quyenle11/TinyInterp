@@ -9,7 +9,7 @@ type expr =
     |New of expr
     |Deref of expr
     |Assign of expr *expr
-
+    |Gc
 type value = 
     |Int of int
     |Closure of string * expr * (string * value) list
@@ -80,6 +80,9 @@ let rec parse tokens =
          | RParen :: rest3 ->(Assign(r, e1), rest3)
          | _ -> assert false)
 
+    
+    | LParen :: Atom "gc" :: RParen ::rest -> (Gc, rest)
+
     | LParen :: rest ->
         let (f, rest1) = parse rest in
         let (arg,rest2) = parse rest1 in
@@ -97,6 +100,30 @@ let alloc v =
     Hashtbl.replace heap h v;
     next := !next +1;
     h
+let heap_size () = Hashtbl.length heap 
+
+let marked : (int, unit) Hashtbl.t = Hashtbl.create 16
+
+let rec mark_value v = 
+    match v with
+    | Int _ -> ()
+    | Ref h ->
+        if not (Hashtbl.mem marked h) then begin
+            Hashtbl.replace marked h();
+            mark_value(Hashtbl.find heap h)
+        end
+    |Closure (_,_, env) -> List.iter (fun (_,v) -> mark_value v) env
+
+let sweep () =
+    let dead =
+        Hashtbl.fold
+            (fun h _ acc -> if Hashtbl.mem marked h then acc else h :: acc)
+            heap[]
+    in
+    List.iter (fun h -> Hashtbl.remove heap h) dead;
+    Hashtbl.reset marked 
+
+let roots : (string * value) list list ref = ref []
 
 let rec eval env e = 
 match e with
@@ -121,8 +148,12 @@ match e with
 
     |App (f, arg) ->
         (match eval env f with
-        |Closure(x,body,cenv)->
-            let v  = eval env arg in eval((x,v)::cenv)body 
+        | Closure (x, body, cenv) ->
+           let v = eval env arg in
+           roots := env :: !roots;
+           let result = eval ((x, v) :: cenv) body in
+           roots := List.tl !roots;
+           result 
         | _ -> assert false)
 
     |New e1 -> Ref(alloc(eval env e1))
@@ -139,7 +170,11 @@ match e with
             v
         | _ -> assert false)
 
-
+    |Gc ->
+      List.iter (fun (_, v) -> mark_value v) env;
+      List.iter (fun e -> List.iter (fun (_, v) -> mark_value v) e) !roots;
+      sweep ();
+      Int (heap_size ())
 
 
 let show v =
@@ -152,7 +187,9 @@ let run s =
     let tokens = tokenize s in
     let (e, _) = parse tokens in
     show (eval [] e)
+
 let () =
-  run "( + 3 ( * 2 4 ) )";
-  run "( let x 5 ( + x 1 ) )";
-  run "( let r ( new 1 ) ( let s r ( let _ ( set s 9 ) ( deref r ) ) ) )"
+  run "( gc )";
+  run "( let make ( fun x ( let r ( new x ) ( fun y ( deref r ) ) ) ) ( let g ( make 7 ) ( gc ) ) )";
+  run "( let r ( new 0 ) ( let _ ( set r r ) ( gc ) ) )";
+  run "( let _ ( let a ( new 0 ) ( let _ ( set a a ) 0 ) ) ( gc ) )"

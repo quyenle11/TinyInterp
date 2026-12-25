@@ -1,6 +1,6 @@
 # Tiny interpreter in OCaml
 
-This is a tiny interpreter written in OCaml. I built it to solidify my understanding of the concepts from the "Structure of Higher Level Languages" course (CS450). The main concepts are parsing, abstract syntax trees, environments and closures.
+This is a tiny interpreter written in OCaml. I built it to solidify my understanding of the concepts from the "Structure of Higher Level Languages" course (CS450). The main concepts are parsing, abstract syntax trees, environments and closures, support for garbage collection.
 
 ## How it works
 A program goes through four stages:
@@ -12,7 +12,12 @@ string -> tokens -> expression tree -> value
 - `eval`: takes the expression tree and computes its value, using the environment for variables and the heap for references
 - `show`: takes the final value and prints it
 
+## Garbage Collection
+A heap entry is garbage when no variable, closure or reference can reach its handle. Collection runs only when a program calls `( gc )`.
 
+- Mark: starts from the roots and follows every reference and closure environment, marking each handle it reaches.
+- Sweep: goes through the whole heap and deletes every handle that was not marked.
+- Roots: the current environment, plus the environments of all callers still waiting on the call stack.
 ## Syntax
 
 Every form is written in parentheses, with spaces around each one.
@@ -26,6 +31,7 @@ Every form is written in parentheses, with spaces around each one.
 | `( new e )`       | `( new 1 )`                       | Stores the value of `e` on the heap and gives back a reference (shows as `ref 0`) |
 | `( deref r )`     | `( let r ( new 1 ) ( deref r ) )` | Reads the value a reference points to (gives `1`) |
 | `( set r e )`     | `( let r ( new 1 ) ( set r 9 ) )` | Writes a new value into a reference (gives `9`) |
+| `( gc )`          | `( gc )`                          |  Deletes every heap entry that can no longer be reached and returns how many entries are left|
 
 ## Limitations
 
@@ -33,5 +39,4 @@ Every form is written in parentheses, with spaces around each one.
 - Only integers, with `+` and `*`. There is no subtraction, division, booleans, `if` or comparison.
 - Functions take exactly one argument.
 - Mistakes in a program are not reported nicely. A bad program stops with an `Assertion failed` or `Not_found` exception instead of a clear error message.
-- The heap is never cleaned up. References are never freed, even when nothing points to them.
 - Programs are strings inside `main.ml`. There is no file input or interactive prompt yet.
