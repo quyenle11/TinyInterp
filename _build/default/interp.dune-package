@@ -1,0 +1,4 @@
+(lang dune 3.25)
+(name interp)
+(sections (lib .) (bin ../../bin) (doc ../../doc/interp))
+(files (lib (META dune-package opam)) (bin (interp)) (doc (README.md)))
